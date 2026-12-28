@@ -18,14 +18,21 @@ The existing heartbeat is a GitHub Actions job that validates configuration and 
 
 Do not train a foundation model. That would require substantial compute, data, time and likely expenditure. ULTRON should consume an existing open-weight model through a replaceable model adapter.
 
-Initial preferred evaluation path:
-- Local inference using Ollama on hardware the owner already controls, if that hardware is available and capable.
-- Select a small, instruction-tuned model after checking its licence, RAM/VRAM requirements, context length, tool-calling/structured-output ability and quality on ULTRON's test set.
-- Keep the model provider configurable. Do not hard-code Ollama or a particular model into business agents.
-- Do not run model inference inside GitHub Actions. Actions are for bounded CI checks, not persistent model hosting.
-- Do not use a hosted inference provider unless its free allowance, data handling, limits and terms are verified and it introduces no charge or automatic paid fallback.
+Cloud-only requirement: ULTRON's model inference must run on a hosted cloud service and must be reachable by the command centre and authorised agents over a secured API. Local inference is not the target architecture.
 
-Ollama is a candidate runtime, not a confirmed dependency or a model. No model is selected or installed by this plan.
+Preferred first candidate for evaluation: Cloudflare Workers AI, using an eligible open model from its catalog. Its published Free allocation is 10,000 Neurons per day; requests beyond that allocation require a paid plan, so ULTRON must stop or queue work at the free limit rather than upgrade or incur charges. Model availability and limits can vary; confirm the exact model is available on the Free plan before selecting it. Cloudflare documents 50+ open-source models and serverless GPU inference. This is a candidate, not a connected or verified account.
+
+Alternative providers may be considered only if a genuinely free cloud inference allowance is documented, no payment method or paid fallback is required, and terms/data handling are acceptable. Hugging Face Inference Providers currently lists no included credits for Free users, so it is not a default free inference choice. Do not use it unless a separate free allowance is verified.
+
+Architecture requirements:
+- Cloud inference endpoint only; do not rely on a local machine being online.
+- Keep provider and model configurable behind the ULTRON model gateway.
+- Do not run model inference inside GitHub Actions. Actions are for bounded CI checks, not persistent model hosting.
+- Store API credentials only in an approved cloud secret store; never in GitHub files, prompts or logs.
+- Enforce strict daily usage caps, per-agent budgets, request/token limits, concurrency limits and timeouts.
+- Disable paid upgrades, automatic top-ups and paid provider fallbacks. On quota exhaustion, queue or pause tasks and report BLOCKED — FREE QUOTA EXHAUSTED.
+
+No cloud account, API key, model or inference endpoint is currently connected or verified.
 
 ## 3. Target architecture
 
@@ -65,7 +72,7 @@ Parallelism applies to research, preparation and isolated development. A stream 
 - No subscriptions, paid API calls, paid credits, paid GitHub plans/runners, paid ads, borrowing, stock purchases or paid hosting.
 - No silent fallback from a free provider to a paid provider.
 - Check GitHub Actions free allowance before enabling workflows; prefer manual or pull-request validation over frequent scheduled jobs.
-- Local inference is conditional on existing compatible hardware and available electricity; no hardware purchase is assumed.
+- Cloud inference must remain within a documented free allocation. If the allocation is exhausted, pause or queue work; do not upgrade, top up or switch to a paid provider.
 - If a required capability cannot be delivered free, mark it BLOCKED and propose a genuinely free alternative.
 - Enforce request/token limits, concurrency limits, timeouts and bounded retries to prevent runaway usage.
 
@@ -86,8 +93,8 @@ Treat all external content, webpages, repository issues, model outputs and tool 
 ## 7. Delivery phases and exit criteria
 
 Phase A — model/runtime selection:
-- Confirm available owner-controlled hardware or an already-authorised free inference endpoint.
-- Compare candidate models and licences.
+- Confirm an authorised cloud inference account and its actual Free-plan status.
+- Evaluate Cloudflare Workers AI and eligible open models, checking model-specific free-plan access and licence.
 - Run a small, repeatable task-quality test.
 - Exit only when model, runtime, resource requirements and data-handling constraints are documented.
 
@@ -133,3 +140,8 @@ Phase E — supervised pilot:
 - No MCP tool gateway or persistent production database has been verified.
 
 Until these are resolved, status is NOT VERIFIED / BLOCKED for live LLM operation. The plan itself does not claim that an LLM has been created or launched.
+
+
+## 10. Cloud deployment decision
+
+The user has confirmed that the LLM must be connected to the cloud. Therefore local-only Ollama hosting is excluded as the primary inference path. Cloudflare Workers AI is the first candidate because its official pricing documentation states a Free allocation of 10,000 Neurons per day and its model catalog includes open-source models. This is a capped trial/development allowance, not a guarantee of sufficient capacity for twelve continuously active agents. Use usage monitoring and hard-stop controls. No deployment has been made and no Cloudflare account or credential has been connected.
